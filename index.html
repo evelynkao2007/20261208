@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大學生活小程式</title>
+<style>
+:root{--green:#526b53;--sage:#829b78;--pale:#f1f6ec;--cream:#fbfaf5;--line:#dce7d5;--ink:#344536;--orange:#b76a54}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+header{padding:30px 18px;text-align:center;background:linear-gradient(135deg,#edf4e7,#fbfaf5)}
+header h1{margin:0;color:var(--green);font-size:clamp(25px,5vw,36px)}header p{color:var(--sage);margin:8px 0 0}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+button,.tab{border:1px solid var(--line);background:#eaf1e4;color:var(--green);border-radius:11px;padding:10px 14px;font-weight:650;cursor:pointer}
+button:hover,.tab.active{background:#dce9d3}button.danger{background:#f9e9e3;color:#9b4f3b;border-color:#f0d2c8}
+main{max-width:1100px;margin:24px auto;padding:0 16px}.panel{display:none}.panel.active{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 4px 16px #526b530a}
+h2,h3{color:var(--green)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--green);font-weight:650;margin:8px 0 5px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:150px}
+.muted{color:var(--sage);font-size:14px}.result{background:var(--pale);border-radius:14px;padding:16px;margin-top:12px}
+.stat{background:var(--pale);padding:16px;border-radius:14px}.stat strong{font-size:24px;display:block;margin-top:6px}
+.list-item{border-bottom:1px solid var(--line);padding:10px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.list-item:last-child{border-bottom:0}.pill{font-size:12px;background:#edf4e7;border-radius:99px;padding:4px 9px;color:var(--green)}
+canvas{max-width:100%;margin-top:10px}footer{text-align:center;color:var(--sage);padding:25px;font-size:13px}
+.small{font-size:12px}.hidden{display:none!important}
+@media(max-width:600px){nav{justify-content:flex-start}main{margin:12px auto}.row{display:block}.row>*{margin-bottom:8px}}
+</style>
+</head>
+<body>
+<header><h1>🌿 大學生活小程式</h1><p>讓日常選擇更簡單，也讓每一筆花費更清楚。</p></header>
+<nav>
+<button class="tab active" data-tab="home">首頁</button>
+<button class="tab" data-tab="food">🍽️ 今天吃什麼</button>
+<button class="tab" data-tab="restaurants">🏪 餐廳管理</button>
+<button class="tab" data-tab="money">💰 記帳管理</button>
+<button class="tab" data-tab="analysis">📊 收支分析</button>
+</nav>
+<main>
+<section id="home" class="panel active">
+<div class="card"><h2>歡迎回來！</h2><p>把「今天吃什麼」和「不可以再亂花錢了」整合在同一個網站。</p>
+<div class="grid"><div class="stat"><span>本月收入</span><strong id="homeIncome">$0</strong></div><div class="stat"><span>本月支出</span><strong id="homeExpense">$0</strong></div><div class="stat"><span>本月結餘</span><strong id="homeBalance">$0</strong></div></div></div>
+<div class="grid"><div class="card"><h3>🍽️ 今天吃什麼</h3><p class="muted">依照預算、類別與不想吃的食物抽選餐點。</p><button onclick="switchTab('food')">開始抽餐點</button></div><div class="card"><h3>💰 不可以再亂花錢了</h3><p class="muted">記錄收入支出、設定月預算並查看每週花費。</p><button onclick="switchTab('money')">開始記帳</button></div></div>
+</section>
+
+<section id="food" class="panel">
+<div class="card"><h2>🎲 今天想吃什麼？</h2>
+<div class="grid"><div><label>餐點類別</label><select id="foodCategory"><option value="全部">全部類別</option></select></div><div><label>預算上限（元）</label><input id="foodBudget" type="number" min="1" value="180"></div><div><label>不想吃（逗號分隔）</label><input id="foodExclude" placeholder="例如：牛肉、香菜"></div></div>
+<div class="row" style="margin-top:12px"><button onclick="drawFood('one')">🎲 幫我選一餐</button><button onclick="drawFood('three')">🎯 三選一</button><button onclick="drawFood('premium')">🎁 驚喜盲盒</button><button onclick="drawFood('restaurant')">🏪 從我的餐廳抽</button></div>
+<div id="foodResult" class="result">設定條件後，按下按鈕開始抽選！</div></div>
+<div class="grid"><div class="card"><h3>❤️ 我的收藏</h3><div id="favorites"></div></div><div class="card"><h3>🕘 最近抽選紀錄</h3><div id="foodHistory"></div></div></div>
+</section>
+
+<section id="restaurants" class="panel">
+<div class="card"><h2>🏪 餐廳與菜單管理</h2><div class="row"><div><label>餐廳名稱</label><input id="restaurantName" placeholder="例如：校園附近日式料理"></div><button onclick="addRestaurant()">新增餐廳</button></div>
+<div class="row"><div><label>選擇餐廳</label><select id="restaurantSelect"></select></div><div><label>餐點名稱</label><input id="menuName" placeholder="例如：招牌雞腿飯"></div><div><label>價格</label><input id="menuPrice" type="number" min="1" value="120"></div><button onclick="addMenuItem()">新增菜單</button></div>
+<div id="restaurantList"></div></div>
+</section>
+
+<section id="money" class="panel">
+<div class="card"><h2>✏️ 新增收入／支出</h2>
+<div class="grid"><div><label>日期</label><input id="txDate" type="date"></div><div><label>類型</label><select id="txType" onchange="updateCategories()"><option>支出</option><option>收入</option></select></div><div><label>金額</label><input id="txAmount" type="number" min="1" placeholder="輸入金額"></div><div><label>分類</label><select id="txCategory"></select></div></div>
+<label>備註</label><input id="txNote" placeholder="例如：午餐、交通費、生活費"><button style="margin-top:12px" onclick="addTransaction()">新增紀錄</button><span id="txMessage" class="muted"></span></div>
+<div class="card"><h2>💰 每月預算</h2><div class="row"><div><label>月份</label><input id="budgetMonth" type="month"></div><div><label>預算金額</label><input id="budgetAmount" type="number" min="1" value="5000"></div><button onclick="setBudget()">儲存預算</button></div><div id="budgetStatus" class="result"></div></div>
+<div class="card"><h2>📋 紀錄管理</h2><div class="row"><input id="searchTx" placeholder="搜尋備註或分類" oninput="renderTransactions()"><select id="filterTx" onchange="renderTransactions()"><option>全部</option><option>收入</option><option>支出</option></select></div><div id="transactions"></div></div>
+</section>
+
+<section id="analysis" class="panel">
+<div class="card"><h2>📊 收支總覽</h2><label>分析月份</label><input id="analysisMonth" type="month"><div class="grid" style="margin-top:12px"><div class="stat">總收入<strong id="sumIncome">$0</strong></div><div class="stat">總支出<strong id="sumExpense">$0</strong></div><div class="stat">收支結餘<strong id="sumBalance">$0</strong></div></div><div id="analysisBudget" class="result"></div></div>
+<div class="grid"><div class="card"><h3>支出分類</h3><div id="categoryChart"></div></div><div class="card"><h3>每週支出</h3><div id="weeklyChart"></div></div></div>
+</section>
+</main>
+<footer>大學生活小程式｜奶油白 × 鼠尾草綠｜資料儲存在目前瀏覽器</footer>
+<script>
+const seed={
+ foods:{
+ "日式料理":[["壽司",120],["日式丼飯",130],["咖哩飯",110],["豬排飯",140],["烏龍麵",100],["拉麵",160]],
+ "韓式料理":[["韓式拌飯",130],["韓式炸雞",160],["泡菜鍋",150],["韓式烤肉飯",170]],
+ "義式料理":[["義大利麵",150],["焗烤飯",160],["披薩",180],["燉飯",160]],
+ "中式料理":[["滷肉飯",70],["水餃",90],["炒飯",100],["便當",110],["牛肉麵",150]],
+ "麵食":[["乾麵",65],["鍋燒意麵",100],["麻辣燙",130],["酸辣粉",120]],
+ "飯類":[["雞腿飯",120],["排骨飯",110],["燒肉飯",120],["咖哩雞飯",110]],
+ "健康餐":[["舒肥雞胸餐",140],["鮭魚餐盒",170],["蔬菜餐盒",120],["烤雞沙拉",130]],
+ "速食":[["漢堡",100],["炸雞套餐",150],["薯條套餐",120],["三明治",80]]
+ },
+ premium:[["和牛燒肉",450],["高級壽司套餐",380],["松露燉飯",420],["韓式烤肉套餐",350],["牛排套餐",480],["海鮮丼飯",390]]
+};
+let state=loadState();
+function loadState(){try{return JSON.parse(localStorage.getItem("campusLifeData"))||{restaurants:[],transactions:[],budgets:{},favorites:[],history:[]}}catch(e){return {restaurants:[],transactions:[],budgets:{},favorites:[],history:[]}}}
+function save(){localStorage.setItem("campusLifeData",JSON.stringify(state));renderAll()}
+function money(n){return "$"+Number(n||0).toLocaleString("zh-TW")}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function switchTab(id){document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.tab===id));if(id==="analysis")renderAnalysis()}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+function init(){let today=new Date(),month=today.toISOString().slice(0,7);document.getElementById("txDate").value=today.toISOString().slice(0,10);["budgetMonth","analysisMonth"].forEach(id=>document.getElementById(id).value=month);populateFoodCategories();updateCategories();renderAll()}
+function populateFoodCategories(){let s=document.getElementById("foodCategory");s.innerHTML='<option>全部</option>'+Object.keys(seed.foods).map(x=>`<option>${esc(x)}</option>`).join("")}
+function drawFood(mode){let choices=[];let cat=document.getElementById("foodCategory").value,budget=Number(document.getElementById("foodBudget").value||0),exclude=document.getElementById("foodExclude").value.split(",").map(x=>x.trim()).filter(Boolean);
+if(mode==="premium")choices=seed.premium.map(([name,price])=>({name,price,category:"驚喜盲盒",restaurant:"未指定"}));
+else if(mode==="restaurant")state.restaurants.forEach(r=>r.menu.forEach(m=>{if(m.price<=budget)choices.push({...m,category:"餐廳菜單",restaurant:r.name})}));
+else Object.entries(seed.foods).forEach(([category,items])=>{if(cat!=="全部"&&cat!==category)return;items.forEach(([name,price])=>{if(price<=budget&&!exclude.some(w=>name.includes(w)))choices.push({name,price,category,restaurant:"未指定"})})});
+if(mode!=="premium")choices=choices.filter(x=>x.price<=budget&&!exclude.some(w=>x.name.includes(w)));
+let result=document.getElementById("foodResult");if(!choices.length){result.textContent="沒有符合條件的餐點，請調整預算或排除關鍵字。";return}
+let picked=mode==="three"?shuffle(choices).slice(0,3):[choices[Math.floor(Math.random()*choices.length)]];
+picked.forEach(x=>{state.history.unshift({...x,time:new Date().toLocaleString("zh-TW")});});state.history=state.history.slice(0,30);
+result.innerHTML=picked.map((x,i)=>`<div><span class="pill">${esc(x.category)}</span><h2>${mode==="three"?i+1+". ":""}${esc(x.name)}</h2><b>${money(x.price)}</b><p class="muted">${esc(x.restaurant||"未指定")}</p><button onclick='toggleFavorite(${JSON.stringify(x).replace(/'/g,"&#39;")})'>加入／取消收藏</button></div>`).join("<hr>");
+save()}
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function toggleFavorite(item){let i=state.favorites.findIndex(x=>x.name===item.name&&x.restaurant===item.restaurant);if(i>=0)state.favorites.splice(i,1);else state.favorites.push(item);save()}
+function addRestaurant(){let name=document.getElementById("restaurantName").value.trim();if(!name)return alert("請輸入餐廳名稱");if(state.restaurants.some(x=>x.name===name))return alert("餐廳已存在");state.restaurants.push({name,menu:[]});document.getElementById("restaurantName").value="";save()}
+function addMenuItem(){let name=document.getElementById("restaurantSelect").value,food=document.getElementById("menuName").value.trim(),price=Number(document.getElementById("menuPrice").value);let r=state.restaurants.find(x=>x.name===name);if(!r||!food||price<=0)return alert("請確認餐廳、餐點及價格");r.menu.push({name:food,price});document.getElementById("menuName").value="";save()}
+function deleteRestaurant(name){if(confirm("確定刪除此餐廳？")){state.restaurants=state.restaurants.filter(x=>x.name!==name);save()}}
+function updateCategories(){let type=document.getElementById("txType").value;let arr=type==="支出"?["飲食","交通","購物","娛樂","學習","生活用品","其他"]:["生活費","打工收入","獎學金","其他收入"];document.getElementById("txCategory").innerHTML=arr.map(x=>`<option>${x}</option>`).join("")}
+function addTransaction(){let date=document.getElementById("txDate").value,type=document.getElementById("txType").value,amount=Number(document.getElementById("txAmount").value),category=document.getElementById("txCategory").value,note=document.getElementById("txNote").value.trim();if(!date||amount<=0)return alert("請輸入正確日期與大於 0 的金額");state.transactions.push({id:Date.now(),date,month:date.slice(0,7),type,amount,category,note});document.getElementById("txAmount").value="";document.getElementById("txNote").value="";document.getElementById("txMessage").textContent=" 已新增紀錄！";save()}
+function setBudget(){let month=document.getElementById("budgetMonth").value,amount=Number(document.getElementById("budgetAmount").value);if(!month||amount<=0)return alert("請輸入月份及有效預算");state.budgets[month]=amount;save()}
+function deleteTx(id){state.transactions=state.transactions.filter(x=>x.id!==id);save()}
+function renderTransactions(){let key=(document.getElementById("searchTx")?.value||"").toLowerCase(),filter=document.getElementById("filterTx")?.value||"全部",items=state.transactions.filter(x=>(filter==="全部"||x.type===filter)&&(`${x.note}${x.category}`).toLowerCase().includes(key)).sort((a,b)=>b.date.localeCompare(a.date));document.getElementById("transactions").innerHTML=items.length?items.map(x=>`<div class="list-item"><div><b>${esc(x.date)}｜${esc(x.category)}</b><div class="muted">${esc(x.note)} · ${esc(x.type)}</div></div><div><b>${money(x.amount)}</b> <button class="danger" onclick="deleteTx(${x.id})">刪除</button></div></div>`).join(""):"<p class='muted'>目前沒有符合條件的紀錄。</p>"}
+function monthData(month){return state.transactions.filter(x=>x.month===month)}
+function renderAnalysis(){let month=document.getElementById("analysisMonth").value||new Date().toISOString().slice(0,7),data=monthData(month),income=data.filter(x=>x.type==="收入").reduce((s,x)=>s+x.amount,0),expense=data.filter(x=>x.type==="支出").reduce((s,x)=>s+x.amount,0),budget=state.budgets[month]||0;document.getElementById("sumIncome").textContent=money(income);document.getElementById("sumExpense").textContent=money(expense);document.getElementById("sumBalance").textContent=money(income-expense);document.getElementById("analysisBudget").innerHTML=budget?`預算：${money(budget)}｜已使用：${(expense/budget*100).toFixed(1)}%｜剩餘：${money(budget-expense)}`:"尚未設定本月預算";
+let groups={};data.filter(x=>x.type==="支出").forEach(x=>groups[x.category]=(groups[x.category]||0)+x.amount);let total=Object.values(groups).reduce((a,b)=>a+b,0);document.getElementById("categoryChart").innerHTML=total?Object.entries(groups).map(([k,v])=>`<div class="list-item"><span>${esc(k)}</span><span>${money(v)}（${(v/total*100).toFixed(1)}%）</span></div>`).join(""):"<p class='muted'>尚無支出資料。</p>";
+let weeks={};data.filter(x=>x.type==="支出").forEach(x=>{let d=new Date(x.date+"T00:00:00"),monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));let key=monday.toLocaleDateString("zh-TW",{month:"2-digit",day:"2-digit"});weeks[key]=(weeks[key]||0)+x.amount});document.getElementById("weeklyChart").innerHTML=Object.entries(weeks).length?Object.entries(weeks).map(([k,v])=>`<div style="margin:10px 0"><div class="list-item"><span>${k} 起</span><b>${money(v)}</b></div><div style="height:10px;background:#edf2e8;border-radius:8px"><div style="height:10px;width:${Math.max(2,v/Math.max(...Object.values(weeks))*100)}%;background:#829b78;border-radius:8px"></div></div></div>`).join(""):"<p class='muted'>尚無每週支出資料。</p>"}
+function renderRestaurants(){let s=document.getElementById("restaurantSelect"),old=s.value;s.innerHTML=state.restaurants.map(x=>`<option>${esc(x.name)}</option>`).join("")||"<option value=''>尚無餐廳</option>";if(state.restaurants.some(x=>x.name===old))s.value=old;document.getElementById("restaurantList").innerHTML=state.restaurants.map(r=>`<div class="card"><div class="list-item"><b>🏪 ${esc(r.name)}</b><button class="danger" onclick="deleteRestaurant(${JSON.stringify(r.name)})">刪除餐廳</button></div>${r.menu.length?r.menu.map(m=>`<div class="list-item"><span>${esc(m.name)}</span><b>${money(m.price)}</b></div>`).join(""):"<p class='muted'>尚未新增菜單。</p>"}</div>`).join("")||"<p class='muted'>尚未新增餐廳。</p>"}
+function renderFoodLists(){document.getElementById("favorites").innerHTML=state.favorites.map(x=>`<div class="list-item"><span>${esc(x.name)} · ${money(x.price)}</span><button onclick='toggleFavorite(${JSON.stringify(x)})'>取消</button></div>`).join("")||"<p class='muted'>尚無收藏。</p>";document.getElementById("foodHistory").innerHTML=state.history.slice(0,10).map(x=>`<div class="list-item"><span>${esc(x.name)}<small class="muted"><br>${esc(x.time||"")}</small></span><b>${money(x.price)}</b></div>`).join("")||"<p class='muted'>尚無抽選紀錄。</p>"}
+function renderHome(){let month=new Date().toISOString().slice(0,7),data=monthData(month),inc=data.filter(x=>x.type==="收入").reduce((s,x)=>s+x.amount,0),exp=data.filter(x=>x.type==="支出").reduce((s,x)=>s+x.amount,0);document.getElementById("homeIncome").textContent=money(inc);document.getElementById("homeExpense").textContent=money(exp);document.getElementById("homeBalance").textContent=money(inc-exp);let m=document.getElementById("budgetMonth").value,b=state.budgets[m]||0,spent=monthData(m).filter(x=>x.type==="支出").reduce((s,x)=>s+x.amount,0);document.getElementById("budgetStatus").textContent=b?`本月支出 ${money(spent)}／預算 ${money(b)}，剩餘 ${money(b-spent)}。`:"設定預算後會在這裡顯示使用狀況。"}
+function renderAll(){renderRestaurants();renderFoodLists();renderTransactions();renderAnalysis();renderHome()}
+init();
+</script>
+</body>
+</html>
